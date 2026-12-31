@@ -8,10 +8,6 @@ license = "MIT"
 [lib]
 crate-type = ["cdylib", "lib"]
 
-[[bin]]
-name = "pgrx_embed_huimian"
-path = "./src/bin/pgrx_embed.rs"
-
 [features]
 default = ["pg19"]
 pg19 = ["pgrx/pg19", "pgrx-tests/pg19"]
