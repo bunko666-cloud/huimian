@@ -1,0 +1,6 @@
+comment = 'huimian (灰面鵟鷹): customer behaviour analytics on per-customer arrays'
+default_version = '@CARGO_VERSION@'
+module_pathname = '$libdir/huimian'
+relocatable = false
+superuser = true
+trusted = true
