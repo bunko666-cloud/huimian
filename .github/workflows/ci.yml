@@ -69,7 +69,7 @@ jobs:
       - name: Format and lint
         run: |
           cargo fmt --check
-          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets --features pg_test -- -D warnings
 
       - name: pg_test
         run: cargo pgrx test pg19

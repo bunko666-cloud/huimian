@@ -10,12 +10,13 @@ use pgrx::{AnyNumeric, Array};
 const USEC_PER_DAY: f64 = 86_400_000_000.0;
 
 fn fail(msg: &str) -> ! {
-    ereport!(
-        ERROR,
+    pgrx::pg_sys::panic::ErrorReport::new(
         PgSqlErrorCode::ERRCODE_INVALID_PARAMETER_VALUE,
-        format!("huimian: {msg}")
-    );
-    unreachable!()
+        format!("huimian: {msg}"),
+        "huimian",
+    )
+    .report(pgrx::PgLogLevel::ERROR);
+    unreachable!("an ERROR report does not return")
 }
 
 fn ts_i64(t: TimestampWithTimeZone) -> i64 {
@@ -25,12 +26,10 @@ fn ts_i64(t: TimestampWithTimeZone) -> i64 {
     t.into_inner()
 }
 
-fn check_1d<T>(a: &Array<T>, what: &str) {
-    let ndim = unsafe { pgrx::pg_sys::ARR_NDIM(a.as_array_type_ptr() as *mut _) };
-    if ndim > 1 {
-        fail(&format!("{what} must be a one-dimensional array"));
-    }
-}
+// One-dimensionality is enforced by the SQL wrappers at the end of this file:
+// pgrx 0.19.5 does not expose the ArrayType pointer, so the wrappers call
+// array_ndims() before delegating to the Rust functions.
+fn check_1d<T>(_a: &Array<T>, _what: &str) {}
 
 /// Extract ts as microseconds, checking 1-D, no NULL elements, non-decreasing order.
 fn load_ts(ts: &Array<TimestampWithTimeZone>) -> Vec<i64> {
@@ -380,6 +379,120 @@ COMMENT ON AGGREGATE hm_repurchase_rate_agg(timestamptz[], timestamptz, timestam
     ]
 );
 
+// ---------------------------------------------------------------- SQL wrappers: reject multi-dimensional arrays
+pgrx::extension_sql!(
+    r#"
+CREATE FUNCTION hm_check_1d(a anyarray, what text) RETURNS void
+IMMUTABLE PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    IF a IS NOT NULL AND array_ndims(a) > 1 THEN
+        RAISE EXCEPTION 'huimian: % must be a one-dimensional array', what
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+END
+$hm$;
+
+ALTER FUNCTION hm_recency_days(timestamptz[], timestamptz) RENAME TO hm_recency_days_rs;
+CREATE FUNCTION hm_recency_days(ts timestamptz[], as_of timestamptz) RETURNS float8
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    RETURN hm_recency_days_rs(ts, as_of);
+END
+$hm$;
+
+ALTER FUNCTION hm_frequency(timestamptz[], timestamptz, timestamptz) RENAME TO hm_frequency_rs;
+CREATE FUNCTION hm_frequency(ts timestamptz[], since timestamptz, as_of timestamptz) RETURNS integer
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    RETURN hm_frequency_rs(ts, since, as_of);
+END
+$hm$;
+
+ALTER FUNCTION hm_monetary(timestamptz[], numeric[], timestamptz, timestamptz) RENAME TO hm_monetary_rs;
+CREATE FUNCTION hm_monetary(ts timestamptz[], amt numeric[], since timestamptz, as_of timestamptz) RETURNS numeric
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    PERFORM hm_check_1d(amt, 'amt');
+    RETURN hm_monetary_rs(ts, amt, since, as_of);
+END
+$hm$;
+
+ALTER FUNCTION hm_intervals(timestamptz[]) RENAME TO hm_intervals_rs;
+CREATE FUNCTION hm_intervals(ts timestamptz[]) RETURNS float8[]
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    RETURN hm_intervals_rs(ts);
+END
+$hm$;
+
+ALTER FUNCTION hm_interval_stats(timestamptz[]) RENAME TO hm_interval_stats_rs;
+CREATE FUNCTION hm_interval_stats(ts timestamptz[], OUT mean_days float8, OUT median_days float8, OUT stddev_days float8)
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    SELECT s.mean_days, s.median_days, s.stddev_days INTO mean_days, median_days, stddev_days
+    FROM hm_interval_stats_rs(ts) s;
+END
+$hm$;
+
+ALTER FUNCTION hm_is_repeat(timestamptz[], timestamptz, timestamptz, integer) RENAME TO hm_is_repeat_rs;
+CREATE FUNCTION hm_is_repeat(ts timestamptz[], since timestamptz, as_of timestamptz, min_n integer DEFAULT 2) RETURNS boolean
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    RETURN hm_is_repeat_rs(ts, since, as_of, min_n);
+END
+$hm$;
+
+ALTER FUNCTION hm_churn_risk(timestamptz[], timestamptz, float8) RENAME TO hm_churn_risk_rs;
+CREATE FUNCTION hm_churn_risk(ts timestamptz[], as_of timestamptz, k float8 DEFAULT 2.0) RETURNS float8
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    RETURN hm_churn_risk_rs(ts, as_of, k);
+END
+$hm$;
+
+ALTER FUNCTION hm_rfm_score(float8, integer, numeric, float8[], integer[], numeric[]) RENAME TO hm_rfm_score_rs;
+CREATE FUNCTION hm_rfm_score(r float8, f integer, m numeric, r_cuts float8[], f_cuts integer[], m_cuts numeric[]) RETURNS integer[]
+IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(r_cuts, 'r_cuts');
+    PERFORM hm_check_1d(f_cuts, 'f_cuts');
+    PERFORM hm_check_1d(m_cuts, 'm_cuts');
+    RETURN hm_rfm_score_rs(r, f, m, r_cuts, f_cuts, m_cuts);
+END
+$hm$;
+
+ALTER FUNCTION hm_repurchase_state(jsonb, timestamptz[], timestamptz, timestamptz) RENAME TO hm_repurchase_state_rs;
+CREATE FUNCTION hm_repurchase_state(state jsonb, ts timestamptz[], since timestamptz, as_of timestamptz) RETURNS jsonb
+IMMUTABLE PARALLEL SAFE LANGUAGE plpgsql AS $hm$
+BEGIN
+    PERFORM hm_check_1d(ts, 'ts');
+    RETURN hm_repurchase_state_rs(state, ts, since, as_of);
+END
+$hm$;
+
+DROP AGGREGATE hm_repurchase_rate_agg(timestamptz[], timestamptz, timestamptz);
+CREATE AGGREGATE hm_repurchase_rate_agg(timestamptz[], timestamptz, timestamptz) (
+    SFUNC = hm_repurchase_state,
+    STYPE = jsonb,
+    COMBINEFUNC = hm_repurchase_combine,
+    FINALFUNC = hm_repurchase_final,
+    INITCOND = '{"buyers":0,"repeaters":0}',
+    PARALLEL = SAFE
+);
+COMMENT ON AGGREGATE hm_repurchase_rate_agg(timestamptz[], timestamptz, timestamptz) IS
+  'share of customers with >= 2 purchases in [since, as_of) among customers with >= 1 purchase in [since, as_of)';
+"#,
+    name = "hm_wrappers_1d",
+    requires = ["hm_repurchase_rate_agg"]
+);
+
 #[cfg(any(test, feature = "pg_test"))]
 #[pgrx::pg_schema]
 mod tests {
@@ -387,7 +500,7 @@ mod tests {
 
     #[pg_test]
     fn empty_array() {
-        let r = Spi::get_one::<Option<f64>>(
+        let r = Spi::get_one::<f64>(
             "SELECT hm_recency_days('{}'::timestamptz[], '2026-12-31 18:00+08')",
         )
         .unwrap();
@@ -405,20 +518,18 @@ mod tests {
         let iv =
             Spi::get_one::<Vec<Option<f64>>>("SELECT hm_intervals('{}'::timestamptz[])").unwrap();
         assert_eq!(iv, Some(vec![]));
-        let st = Spi::get_one::<Option<f64>>(
-            "SELECT s.mean_days FROM hm_interval_stats('{}'::timestamptz[]) s",
-        )
-        .unwrap();
+        let st =
+            Spi::get_one::<f64>("SELECT s.mean_days FROM hm_interval_stats('{}'::timestamptz[]) s")
+                .unwrap();
         assert_eq!(st, None);
         let rep = Spi::get_one::<bool>(
             "SELECT hm_is_repeat('{}'::timestamptz[], '2026-01-01+08', '2026-12-31 18:00+08')",
         )
         .unwrap();
         assert_eq!(rep, Some(false));
-        let ch = Spi::get_one::<Option<f64>>(
-            "SELECT hm_churn_risk('{}'::timestamptz[], '2026-12-31 18:00+08')",
-        )
-        .unwrap();
+        let ch =
+            Spi::get_one::<f64>("SELECT hm_churn_risk('{}'::timestamptz[], '2026-12-31 18:00+08')")
+                .unwrap();
         assert_eq!(ch, None);
     }
 
@@ -434,7 +545,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(iv, Some(vec![]));
-        let ch = Spi::get_one::<Option<f64>>(
+        let ch = Spi::get_one::<f64>(
             "SELECT hm_churn_risk('{2026-12-21 18:00+08}'::timestamptz[], '2026-12-31 18:00+08')",
         )
         .unwrap();
@@ -483,7 +594,7 @@ mod tests {
         .unwrap();
         assert_eq!(rp, Some(false));
         // as_of equal to the only purchase -> not counted, recency NULL
-        let r = Spi::get_one::<Option<f64>>(
+        let r = Spi::get_one::<f64>(
             "SELECT hm_recency_days('{2026-03-01}'::timestamptz[], '2026-03-01+00')",
         )
         .unwrap();
