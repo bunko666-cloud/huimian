@@ -72,7 +72,9 @@ jobs:
           cargo clippy --all-targets --features pg_test -- -D warnings
 
       - name: pg_test
-        run: sudo -E env "PATH=$PATH" "HOME=$HOME" cargo pgrx test pg19
+        run: |
+          sudo chown -R "$USER" /usr/share/postgresql/19/extension /usr/lib/postgresql/19/lib
+          cargo pgrx test pg19
 
       - name: Build and install huimian
         run: cargo pgrx install --release --sudo --pg-config /usr/lib/postgresql/19/bin/pg_config
