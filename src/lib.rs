@@ -7,6 +7,16 @@ use pgrx::{AnyNumeric, Array};
 
 ::pgrx::pg_module_magic!(name, version);
 
+#[cfg(any(test, feature = "pg_test"))]
+pub mod pg_test {
+    pub fn setup(_options: Vec<&str>) {}
+
+    #[must_use]
+    pub fn postgresql_conf_options() -> Vec<&'static str> {
+        vec![]
+    }
+}
+
 const USEC_PER_DAY: f64 = 86_400_000_000.0;
 
 fn fail(msg: &str) -> ! {
@@ -206,15 +216,12 @@ fn hm_churn_risk(
     as_of: TimestampWithTimeZone,
     k: default!(f64, 2.0),
 ) -> Option<f64> {
-    if !(k > 0.0) || !k.is_finite() {
+    if !k.is_finite() || k <= 0.0 {
         fail("k must be a positive finite number");
     }
     let v = load_ts(&ts);
     let a = ts_i64(as_of);
-    let last = match last_before(&v, a) {
-        Some(i) => i,
-        None => return None,
-    };
+    let last = last_before(&v, a)?;
     let n = last + 1; // purchases strictly before as_of
     if n < 2 {
         return None;
