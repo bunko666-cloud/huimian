@@ -399,7 +399,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_recency_days(timestamptz[], timestamptz) RENAME TO hm_recency_days_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_recency_days';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_recency_days_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_recency_days(ts timestamptz[], as_of timestamptz) RETURNS float8
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -408,7 +414,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_frequency(timestamptz[], timestamptz, timestamptz) RENAME TO hm_frequency_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_frequency';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_frequency_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_frequency(ts timestamptz[], since timestamptz, as_of timestamptz) RETURNS integer
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -417,7 +429,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_monetary(timestamptz[], numeric[], timestamptz, timestamptz) RENAME TO hm_monetary_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_monetary';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_monetary_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_monetary(ts timestamptz[], amt numeric[], since timestamptz, as_of timestamptz) RETURNS numeric
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -427,7 +445,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_intervals(timestamptz[]) RENAME TO hm_intervals_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_intervals';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_intervals_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_intervals(ts timestamptz[]) RETURNS float8[]
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -436,7 +460,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_interval_stats(timestamptz[]) RENAME TO hm_interval_stats_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_interval_stats';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_interval_stats_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_interval_stats(ts timestamptz[], OUT mean_days float8, OUT median_days float8, OUT stddev_days float8)
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -446,7 +476,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_is_repeat(timestamptz[], timestamptz, timestamptz, integer) RENAME TO hm_is_repeat_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_is_repeat';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_is_repeat_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_is_repeat(ts timestamptz[], since timestamptz, as_of timestamptz, min_n integer DEFAULT 2) RETURNS boolean
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -455,7 +491,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_churn_risk(timestamptz[], timestamptz, float8) RENAME TO hm_churn_risk_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_churn_risk';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_churn_risk_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_churn_risk(ts timestamptz[], as_of timestamptz, k float8 DEFAULT 2.0) RETURNS float8
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -464,7 +506,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_rfm_score(float8, integer, numeric, float8[], integer[], numeric[]) RENAME TO hm_rfm_score_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_rfm_score';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_rfm_score_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_rfm_score(r float8, f integer, m numeric, r_cuts float8[], f_cuts integer[], m_cuts numeric[]) RETURNS integer[]
 IMMUTABLE STRICT PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -475,7 +523,13 @@ BEGIN
 END
 $hm$;
 
-ALTER FUNCTION hm_repurchase_state(jsonb, timestamptz[], timestamptz, timestamptz) RENAME TO hm_repurchase_state_rs;
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_repurchase_state';
+    EXECUTE format('ALTER FUNCTION %s RENAME TO hm_repurchase_state_rs', sig);
+END
+$rn$;
 CREATE FUNCTION hm_repurchase_state(state jsonb, ts timestamptz[], since timestamptz, as_of timestamptz) RETURNS jsonb
 IMMUTABLE PARALLEL SAFE LANGUAGE plpgsql AS $hm$
 BEGIN
@@ -484,7 +538,13 @@ BEGIN
 END
 $hm$;
 
-DROP AGGREGATE hm_repurchase_rate_agg(timestamptz[], timestamptz, timestamptz);
+DO $rn$
+DECLARE sig text;
+BEGIN
+    SELECT p.oid::regprocedure::text INTO STRICT sig FROM pg_proc p WHERE p.proname = 'hm_repurchase_rate_agg';
+    EXECUTE format('DROP AGGREGATE %s', sig);
+END
+$rn$;
 CREATE AGGREGATE hm_repurchase_rate_agg(timestamptz[], timestamptz, timestamptz) (
     SFUNC = hm_repurchase_state,
     STYPE = jsonb,
