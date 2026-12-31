@@ -1,4 +1,4 @@
-# huimian（灰面鵟鷹）v0.1.0
+# huimian（灰面鵟鷹）v0.1.1
 
 ![灰面鵟鷹 huimian Logo](docs/huimian-logo.png)
 
@@ -143,7 +143,7 @@ FROM customer_arrays,
 
 ## 安裝
 
-需要 PostgreSQL 19。可以從 [GitHub Release](https://github.com/bunko666-cloud/huimian/releases) 下載 `huimian-v0.1.0-pg19-linux-x86_64.tar.gz`（附 sha256），解開後依 PostgreSQL 的目錄結構複製；或自己建置：
+需要 PostgreSQL 19。可以從 [GitHub Release](https://github.com/bunko666-cloud/huimian/releases) 下載 `huimian-v0.1.1-pg19-linux-x86_64.tar.gz`（附 sha256），解開後依 PostgreSQL 的目錄結構複製；或自己建置：
 
 ```sh
 cargo install --locked cargo-pgrx --version 0.19.5

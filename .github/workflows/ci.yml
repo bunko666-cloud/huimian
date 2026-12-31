@@ -71,9 +71,6 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets --features pg_test -- -D warnings
 
-      - name: Dump generated schema
-        run: cargo pgrx schema pg19 --pg-config /usr/lib/postgresql/19/bin/pg_config -o /tmp/schema.sql && cat /tmp/schema.sql
-
       - name: pg_test
         run: |
           sudo chown -R "$USER" /usr/share/postgresql/19/extension /usr/lib/postgresql/19/lib

@@ -137,10 +137,15 @@ fn hm_monetary(
     check_amt(v.len(), &amt);
     let (lo, hi) = window(&v, since, as_of);
     let mut sum = AnyNumeric::from(0i32);
-    for i in lo..hi {
-        // checked above: no NULL elements
-        let a = amt.get(i).flatten().expect("amt element");
-        sum += a;
+    // Sequential iterator: Array::get(i) walks varlena elements from the start
+    // (O(i) each), which made window sums quadratic.
+    for (i, a) in amt.iter().enumerate() {
+        if i >= hi {
+            break;
+        }
+        if i >= lo {
+            sum += a.expect("amt element"); // checked above: no NULL elements
+        }
     }
     sum
 }

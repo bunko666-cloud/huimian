@@ -1,0 +1,3 @@
+-- huimian 0.1.0 -> 0.1.1
+-- SQL definitions are unchanged; this release only replaces the shared library
+-- (hm_monetary now walks the amount array sequentially).

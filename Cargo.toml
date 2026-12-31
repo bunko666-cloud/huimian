@@ -1,6 +1,6 @@
 [package]
 name = "huimian"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "huimian (灰面鵟鷹): customer behaviour analytics on per-customer arrays for PostgreSQL in Rust (pgrx)"
 license = "MIT"
