@@ -557,7 +557,7 @@ COMMENT ON AGGREGATE hm_repurchase_rate_agg(timestamptz[], timestamptz, timestam
   'share of customers with >= 2 purchases in [since, as_of) among customers with >= 1 purchase in [since, as_of)';
 "#,
     name = "hm_wrappers_1d",
-    requires = ["hm_repurchase_rate_agg"]
+    requires = ["hm_repurchase_rate_agg", hm_rfm_score]
 );
 
 #[cfg(any(test, feature = "pg_test"))]
