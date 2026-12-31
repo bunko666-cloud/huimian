@@ -48,9 +48,10 @@ PostgreSQL 19 的擴充，用純 Rust（pgrx 0.19.5）寫成。它在「每位�
 
 ## 範例
 
-以下範例的結果取自原始碼內的 `pg_test`（6 項）所斷言的值。
+以下範例在 TimeZone 為 UTC 的環境執行。沒有寫時區的時間字串會依工作階段的 TimeZone 解讀，例如在 Asia/Taipei 下，陣列裡的 `2026-02-01` 和參數 `2026-02-01+00` 相差 8 小時，期間邊界的結果會不同。
 
 ```sql
+SET timezone = 'UTC';
 CREATE EXTENSION huimian;
 
 SELECT hm_recency_days('{2026-12-21 18:00+08}'::timestamptz[], '2026-12-31 18:00+08');
